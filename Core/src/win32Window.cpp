@@ -145,13 +145,11 @@ namespace PlainEngine
                 }
 
                 _initialized = true;
-                _callbacks.onInit(
-                    reinterpret_cast<NativeHandle>(_handle),
-                    static_cast<std::uint32_t>(
-                        clientBounds.right - clientBounds.left),
-                    static_cast<std::uint32_t>(
-                        clientBounds.bottom - clientBounds.top),
-                    setup.fullscreen);
+                _width = static_cast<std::uint32_t>(
+                    clientBounds.right - clientBounds.left);
+                _height = static_cast<std::uint32_t>(
+                    clientBounds.bottom - clientBounds.top);
+                _callbacks.onInit();
 
                 if (_handle)
                 {
@@ -325,6 +323,21 @@ namespace PlainEngine
                 _callbacks.onFullscreenChange(fullscreen);
             }
 
+            NativeHandle nativeHandle() const override
+            {
+                return reinterpret_cast<NativeHandle>(_handle);
+            }
+
+            bool fullscreen() const override
+            {
+                return _fullscreen;
+            }
+
+            std::pair<std::uint32_t, std::uint32_t> resolution() const override
+            {
+                return {_width, _height};
+            }
+
         private:
             bool setWindowStyle(LONG_PTR style) const
             {
@@ -418,9 +431,9 @@ namespace PlainEngine
                                 return 0;
                         }
 
-                        _callbacks.onResize(
-                            static_cast<std::uint32_t>(LOWORD(lParam)),
-                            static_cast<std::uint32_t>(HIWORD(lParam)));
+                        _width = static_cast<std::uint32_t>(LOWORD(lParam));
+                        _height = static_cast<std::uint32_t>(HIWORD(lParam));
+                        _callbacks.onResize(_width, _height);
                     }
                     return 0;
                 case WM_KEYDOWN:
@@ -493,6 +506,8 @@ namespace PlainEngine
             HWND _handle = nullptr;
             RECT _windowedBounds{};
             DWORD _windowedStyle = WS_OVERLAPPEDWINDOW;
+            std::uint32_t _width = 0;
+            std::uint32_t _height = 0;
             bool _fullscreen = false;
             bool _initialized = false;
             bool _isMinimized = false;

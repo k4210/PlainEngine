@@ -1,0 +1,44 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <ItemGroup>
+    <Natvis Include="Core.natvis" />
+  </ItemGroup>
+  <ItemGroup>
+    <ClCompile Include="src\config.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\consoleVariables.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\file.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\log.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\win32Log.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+    <ClCompile Include="src\win32Window.cpp">
+      <Filter>src</Filter>
+    </ClCompile>
+  </ItemGroup>
+  <ItemGroup>
+    <ClInclude Include="include\abstractWindow.h" />
+    <ClInclude Include="include\consoleVariables.h" />
+    <ClInclude Include="include\expected.h" />
+    <ClInclude Include="include\flag32.h" />
+    <ClInclude Include="include\file.h" />
+    <ClInclude Include="include\config.h" />
+    <ClInclude Include="include\hash.h" />
+    <ClInclude Include="include\log.h" />
+    <ClInclude Include="include\refCounted.h" />
+    <ClInclude Include="include\stringId.h" />
+    <ClInclude Include="include\vectorSBO.h" />
+  </ItemGroup>
+  <ItemGroup>
+    <Filter Include="src">
+      <UniqueIdentifier>{378b5c7d-eee5-4596-8463-c7555acf5f08}</UniqueIdentifier>
+    </Filter>
+  </ItemGroup>
+</Project>
