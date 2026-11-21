@@ -36,9 +36,7 @@ namespace PlainEngine
         bool MakeStringId(std::string_view value, StringId& result)
         {
             if (value.size() > StringId::kMaxLength)
-            {
                 return false;
-            }
 
             const std::string ownedValue{value};
             result = StringId{ownedValue.c_str()};
@@ -52,9 +50,7 @@ namespace PlainEngine
                 value.data(), value.data() + value.size(), integerValue);
             if (integerResult.ec == std::errc{} &&
                 integerResult.ptr == value.data() + value.size())
-            {
                 return integerValue;
-            }
 
             float floatingPointValue = 0.0f;
             const auto floatingPointResult = std::from_chars(
@@ -64,9 +60,7 @@ namespace PlainEngine
                 std::chars_format::general);
             if (floatingPointResult.ec == std::errc{} &&
                 floatingPointResult.ptr == value.data() + value.size())
-            {
                 return floatingPointValue;
-            }
             return std::nullopt;
         }
 
@@ -74,26 +68,20 @@ namespace PlainEngine
 
     const Config::Record* Config::Section::findRecord(StringId recordName) const
     {
-        for (const Record& record : records)
-        {
-            if (record.name == recordName)
-            {
-                return &record;
-            }
-        }
-        return nullptr;
+		auto recordIt = std::find_if(records.begin(), records.end(), [recordName](const Record& record)
+			{
+				return record.name == recordName;
+			});
+		return recordIt != records.end() ? &(*recordIt) : nullptr;
     }
 
     const Config::Section* Config::FileData::findSection(StringId sectionName) const
     {
-        for (const Section& section : sections)
-        {
-            if (section.name == sectionName)
-            {
-                return &section;
-            }
-        }
-        return nullptr;
+		auto sectionIt = std::find_if(sections.begin(), sections.end(), [sectionName](const Section& section)
+			{
+				return section.name == sectionName;
+			});
+        return sectionIt != sections.end() ? &(*sectionIt) : nullptr;
     }
 
     void Config::ParseConfigFile(FileData& file, std::string_view content)
@@ -129,32 +117,24 @@ namespace PlainEngine
             }
 
             if (!currentSectionIsValid)
-            {
                 continue;
-            }
 
             const std::size_t separator = line.find('=');
             if (separator == std::string_view::npos)
-            {
                 continue;
-            }
 
             const std::string_view keyName = Trim(line.substr(0, separator));
             const std::string_view value = Trim(line.substr(separator + 1));
             StringId key;
             if (keyName.empty() || !MakeStringId(keyName, key))
-            {
                 continue;
-            }
 
             const std::optional<ConfigValue> configValue =
                 ParseNumericValue(value);
             if (!configValue)
-            {
                 continue;
-            }
 
-            if (currentSection == nullptr)
+            if (!currentSection)
             {
                 for (Section& section : file.sections)
                 {
@@ -165,10 +145,9 @@ namespace PlainEngine
                     }
                 }
 
-                if (currentSection == nullptr)
+                if (!currentSection)
                 {
-                    file.sections.emplace_back();
-                    currentSection = &file.sections.back();
+                    currentSection = &file.sections.emplace_back();
                     currentSection->name = currentSectionName;
                 }
             }
@@ -183,13 +162,13 @@ namespace PlainEngine
                 }
             }
 
-            if (record != nullptr)
+            if (record)
             {
                 record->value = *configValue;
             }
             else
             {
-                currentSection->records.push_back({key, *configValue});
+                currentSection->records.add({key, *configValue});
             }
         }
     }
@@ -222,12 +201,6 @@ namespace PlainEngine
                 continue;
             }
 
-            Assert(config._fileCount < config._files.size());
-            if (config._fileCount >= config._files.size())
-            {
-                return config;
-            }
-
             const auto content = ReadTextFile(path);
             if (!content)
             {
@@ -239,7 +212,7 @@ namespace PlainEngine
                 return Config{};
             }
 
-            FileData& file = config._files[config._fileCount++];
+			FileData& file = config._files.emplace_back();
             file.name = fileId;
             ParseConfigFile(file, *content);
         }
@@ -252,46 +225,41 @@ namespace PlainEngine
         StringId section,
         StringId key) const
     {
-        for (std::size_t index = 0; index < _fileCount; ++index)
-        {
-            const FileData& file = _files[index];
-            if (file.name != filename)
-            {
-                continue;
-            }
+        const auto* file = findFile(filename);
+		if (!file)
+			return std::nullopt;
 
-            const Section* foundSection = file.findSection(section);
-            if (foundSection == nullptr)
-            {
-                return std::nullopt;
-            }
+        const Section* foundSection = file->findSection(section);
+        if (!foundSection)
+            return std::nullopt;
 
-            const Record* record = foundSection->findRecord(key);
-            return record != nullptr
-                ? std::optional<ConfigValue>{record->value}
-                : std::nullopt;
-        }
-
-        return std::nullopt;
+        const Record* record = foundSection->findRecord(key);
+        return record
+            ? std::optional<ConfigValue>{record->value}
+            : std::nullopt;
     }
+
+    const Config::FileData* Config::findFile(StringId filename) const
+	{
+		auto fileIt = std::find_if(_files.begin(), _files.end(), [filename](const FileData& file)
+			{
+				return file.name == filename;
+			});
+
+		return fileIt != _files.end() ? &(*fileIt) : nullptr;
+	}
 
     void Config::forEachSection(
         StringId fileName,
         std::function<void(StringId, const Section&)> func) const
     {
-        for (std::size_t index = 0; index < _fileCount; ++index)
-        {
-            const FileData& file = _files[index];
-            if (file.name != fileName)
-            {
-                continue;
-            }
+		const auto* file = findFile(fileName);
+		if (!file)
+			return; 
 
-            for (const Section& section : file.sections)
-            {
-                func(section.name, section);
-            }
-            return;
+        for (const Section& section : file->sections)
+        {
+            func(section.name, section);
         }
     }
 }

@@ -66,6 +66,12 @@ contain no platform-specific headers.
 values in parallel vectors, providing ordered insertion and binary-search lookup
 for maps with a small number of entries.
 
+`PlainEngine::IAbstractWindow` and `IWindowCallbacks` define the window and
+event interfaces. `MakeWindow` currently provides a Win32 implementation.
+
+`PlainEngine::Flag32<E>` stores up to 32 bits of an enum as a flag set. Use
+`add`, `remove`, `get`, and `getRawData` to manipulate or inspect the bits.
+
 `PlainEngine::Config::Read` reads `.ini` files from a relative
 folder path and returns a `Config` value. Its `find` method retrieves integer
 or floating-point values by filename without its `.ini` extension, section,

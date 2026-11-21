@@ -119,9 +119,7 @@ namespace PlainEngine
             if (existing != _variables.end())
             {
                 if (existing->second == &variable)
-                {
                     return;
-                }
 
                 isDuplicate = true;
             }
@@ -151,9 +149,7 @@ namespace PlainEngine
         const auto found = _variables.find(variableKey);
         if (found == _variables.end() ||
             found->second->_type != ConsoleVariableType::integer)
-        {
             return nullptr;
-        }
 
         return static_cast<ConsoleVariableInt*>(found->second);
     }
@@ -168,9 +164,7 @@ namespace PlainEngine
         const auto found = _variables.find(variableKey);
         if (found == _variables.end() ||
             found->second->_type != ConsoleVariableType::floatingPoint)
-        {
             return nullptr;
-        }
 
         return static_cast<ConsoleVariableFloat*>(found->second);
     }

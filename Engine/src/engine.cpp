@@ -17,9 +17,6 @@ void Engine::ConfigLogsUnsafe(const Config& config)
                 return;
 
             const LogPriority prio = static_cast<LogPriority>(*integerValue);
-            if (prio > LogPriority::breakExecution)
-                return;
-
             LogSettings::SetMinimalPriorityUnsafe(name, prio);
         });
 }

@@ -14,9 +14,7 @@ namespace PlainEngine
         {
             std::ifstream file{path, std::ios::binary | std::ios::ate};
             if (!file)
-            {
                 return MakeUnexpected(std::make_error_code(std::errc::io_error));
-            }
 
             const std::streamoff fileSize = file.tellg();
             if (fileSize < 0 ||
@@ -25,17 +23,13 @@ namespace PlainEngine
                 static_cast<std::uintmax_t>(fileSize) >
                     static_cast<std::uintmax_t>(
                         std::numeric_limits<std::streamsize>::max()))
-            {
                 return MakeUnexpected(
                     std::make_error_code(std::errc::file_too_large));
-            }
 
             std::vector<std::byte> content(static_cast<std::size_t>(fileSize));
             file.seekg(0, std::ios::beg);
             if (!file)
-            {
                 return MakeUnexpected(std::make_error_code(std::errc::io_error));
-            }
 
             if (!content.empty())
             {
@@ -43,9 +37,7 @@ namespace PlainEngine
                     reinterpret_cast<char*>(content.data()),
                     static_cast<std::streamsize>(content.size()));
                 if (!file)
-                {
                     return MakeUnexpected(std::make_error_code(std::errc::io_error));
-                }
             }
 
             return content;
@@ -98,9 +90,7 @@ namespace PlainEngine
         }
 
         if (error)
-        {
             return MakeUnexpected(error);
-        }
 
         return files;
     }
@@ -110,9 +100,7 @@ namespace PlainEngine
     {
         const auto content = ReadFile(path);
         if (!content)
-        {
             return MakeUnexpected(content.error());
-        }
         if (content->empty())
         {
             return std::string{};

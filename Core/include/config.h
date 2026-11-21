@@ -9,6 +9,7 @@
 #include <vector>
 
 #include "stringId.h"
+#include "vectorSBO.h"
 
 namespace PlainEngine
 {
@@ -33,7 +34,7 @@ namespace PlainEngine
             friend struct Config;
 
             StringId name;
-            std::vector<Record> records;
+            VectorSBO<Record, 2> records;
         };
 
         struct FileData
@@ -44,10 +45,12 @@ namespace PlainEngine
             friend struct Config;
 
             StringId name;
-            std::vector<Section> sections;
+            VectorSBO<Section, 4> sections;
         };
 
         static Config Read(std::string_view relativeFolderPath);
+
+		const FileData* findFile(StringId filename) const;
 
         std::optional<ConfigValue> find(
             StringId filename,
@@ -61,7 +64,6 @@ namespace PlainEngine
     private:
         static void ParseConfigFile(FileData& file, std::string_view content);
 
-        std::array<FileData, 16> _files{};
-        std::size_t _fileCount = 0;
+        VectorSBO<FileData, 8> _files{};
     };
 }

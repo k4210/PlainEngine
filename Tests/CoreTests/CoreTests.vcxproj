@@ -31,9 +31,12 @@
     <ClCompile Include="src\ConsoleVariableTests.cpp" />
     <ClCompile Include="src\ExpectedTests.cpp" />
     <ClCompile Include="src\FileTests.cpp" />
+    <ClCompile Include="src\Flag32Tests.cpp" />
     <ClCompile Include="src\LinearMapTests.cpp" />
     <ClCompile Include="src\LogTests.cpp" />
+    <ClCompile Include="src\RefCountedTests.cpp" />
     <ClCompile Include="src\StringIdTests.cpp" />
+    <ClCompile Include="src\VectorSBOTests.cpp" />
   </ItemGroup>
   <ItemGroup><ProjectReference Include="..\..\Core\Core.vcxproj"><Project>{4D9DDCE2-1BE4-45A3-94A9-DCB86034D010}</Project></ProjectReference></ItemGroup>
   <Import Project="$(VCTargetsPath)\Microsoft.Cpp.targets" />

@@ -9,7 +9,6 @@
 #include <array>
 #include <cstddef>
 #include <format>
-#include <intrin.h>
 #include <utility>
 
 #include "stringId.h"
@@ -50,15 +49,11 @@ namespace PlainEngine
         Args&&... args)
     {
         if (requiredFreeSpace >= kLogBufferSize)
-        {
             return startOffset;
-        }
 
         const std::size_t usableLength = kLogBufferSize - requiredFreeSpace;
         if (startOffset >= usableLength)
-        {
             return startOffset;
-        }
 
         const std::size_t available = usableLength - startOffset;
         const auto result = std::format_to_n(
@@ -69,14 +64,13 @@ namespace PlainEngine
         const std::size_t formattedLength = static_cast<std::size_t>(result.size);
 
         if (formattedLength > available)
-        {
             return ApplyTruncationMarker(buffer, startOffset, available);
-        }
 
         return startOffset + formattedLength;
     }
 
     void WriteLogMessage(LogPriority priority, const char* message, std::size_t length);
+    void TriggerDebugBreak();
 
     struct LogSettings
     {
@@ -174,7 +168,7 @@ void Break(PlainEngine::StringId channel, std::format_string<Args...> format, Ar
     PlainEngine::FormatLogMessage(
         channel, PlainEngine::LogPriority::breakExecution, format,
         std::forward<Args>(args)...);
-    __debugbreak();
+    PlainEngine::TriggerDebugBreak();
 }
 
 template <typename... Args>

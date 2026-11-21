@@ -37,10 +37,8 @@ namespace PlainEngine
         constexpr explicit StringId(const char* value)
             : _characters{}
         {
-            if (value == nullptr)
-            {
+            if (!value)
                 return;
-            }
 
             std::size_t length = 0;
             while (length < kMaxLength && value[length] != '\0')
