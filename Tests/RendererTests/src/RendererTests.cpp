@@ -9,6 +9,6 @@ TEST(RendererTests, GoogleTestRuns)
 TEST(RendererTests, CreateRenderer)
 {
     std::unique_ptr<PlainEngine::IRenderer> renderer =
-        PlainEngine::IRenderer::CreateRenderer();
+        PlainEngine::CreateRenderer();
     EXPECT_NE(renderer, nullptr);
 }

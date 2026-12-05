@@ -5,12 +5,13 @@
 
 #include <filesystem>
 #include <gtest/gtest.h>
+#include <string>
 #include <variant>
 #include <vector>
 
 using PlainEngine::Config;
 
-TEST(ConfigTests, LoadsNumericValuesFromIniFiles)
+TEST(ConfigTests, LoadsNumericAndStringValuesFromIniFiles)
 {
     const PlainEngine::TemporaryDirectory directory;
     std::filesystem::create_directories(directory.path() / "config");
@@ -21,6 +22,7 @@ TEST(ConfigTests, LoadsNumericValuesFromIniFiles)
         "width = 1280\n"
         "scale = 1.5\n"
         "invalid = 12px\n"
+        "title = Main window\n"
         "[audio]\n"
         "volume = 0.75\n"));
 
@@ -58,7 +60,13 @@ TEST(ConfigTests, LoadsNumericValuesFromIniFiles)
     EXPECT_EQ(sectionNames[0], "window"_id);
     EXPECT_EQ(sectionNames[1], "audio"_id);
 
-    EXPECT_FALSE(config.find("settings"_id, "window"_id, "invalid"_id));
+    const auto invalid = config.find("settings"_id, "window"_id, "invalid"_id);
+    ASSERT_TRUE(invalid);
+    EXPECT_EQ(std::get<std::string>(*invalid), "12px");
+
+    const auto title = config.find("settings"_id, "window"_id, "title"_id);
+    ASSERT_TRUE(title);
+    EXPECT_EQ(std::get<std::string>(*title), "Main window");
     EXPECT_FALSE(config.find("settings.ini"_id, "window"_id, "width"_id));
     EXPECT_FALSE(config.find("missing"_id, "window"_id, "width"_id));
 }

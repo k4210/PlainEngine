@@ -83,7 +83,8 @@ Console variables in `PlainEngine` register with
 stable address; C++ cannot enforce global storage duration, so the variable
 types are non-copyable and non-movable. The manager stores non-owning pointers
 and unregisters variables on destruction; lookup pointers are valid only while
-their variables are alive. Their values are atomic.
+their variables are alive. Each variable stores a `ConfigValue`; its type is
+selected by the default value passed to its constructor.
 
 ## Naming conventions
 

@@ -6,8 +6,8 @@
 namespace PlainEngine
 {
     template <typename T>
-    void hash_combine(std::size_t& seed, const T& value)
+    std::size_t hash_combine(const std::size_t seed, const T& value)
     {
-        seed ^= std::hash<T>{}(value) + 0x9e3779b9 + (seed << 6) + (seed >> 2);
+        return seed ^ (std::hash<T>{}(value) + 0x9e3779b9 + (seed << 6) + (seed >> 2));
     }
 }

@@ -4,35 +4,29 @@
 #include "log.h"
 
 #include <mutex>
+#include <string>
+#include <utility>
 #include <variant>
 
 namespace PlainEngine
 {
     ConsoleVariableBase::ConsoleVariableBase(
-        ConsoleVariableType type)
-        : _type{type}
+        CVarKey key)
     {
+        ConsoleVariableManager::Get().registerVariable(key, *this);
     }
 
-    void ConsoleVariableBase::unregister()
+    ConsoleVariableBase::~ConsoleVariableBase()
     {
         ConsoleVariableManager::Get().unregisterVariable(*this);
     }
 
     ConsoleVariableInt::ConsoleVariableInt(
-        StringId file,
-        StringId section,
-        StringId key,
+        CVarKey key,
         int defaultValue)
-        : ConsoleVariableBase{ConsoleVariableType::integer}
+        : ConsoleVariableBase{key}
         , _value{defaultValue}
     {
-        ConsoleVariableManager::Get().registerVariable(file, section, key, *this);
-    }
-
-    ConsoleVariableInt::~ConsoleVariableInt()
-    {
-        unregister();
     }
 
     int ConsoleVariableInt::get() const
@@ -57,19 +51,11 @@ namespace PlainEngine
     }
 
     ConsoleVariableFloat::ConsoleVariableFloat(
-        StringId file,
-        StringId section,
-        StringId key,
+        CVarKey key,
         float defaultValue)
-        : ConsoleVariableBase{ConsoleVariableType::floatingPoint}
+        : ConsoleVariableBase{key}
         , _value{defaultValue}
     {
-        ConsoleVariableManager::Get().registerVariable(file, section, key, *this);
-    }
-
-    ConsoleVariableFloat::~ConsoleVariableFloat()
-    {
-        unregister();
     }
 
     float ConsoleVariableFloat::get() const
@@ -99,6 +85,36 @@ namespace PlainEngine
         return false;
     }
 
+    ConsoleVariableString::ConsoleVariableString(
+        CVarKey key,
+        std::string defaultValue)
+        : ConsoleVariableBase{key}
+        , _value{std::move(defaultValue)}
+    {
+    }
+
+    std::string ConsoleVariableString::get() const
+    {
+        const std::shared_lock lock{_mutex};
+        return _value;
+    }
+
+    void ConsoleVariableString::set(std::string newValue)
+    {
+        const std::unique_lock lock{_mutex};
+        _value = std::move(newValue);
+    }
+
+    bool ConsoleVariableString::trySet(const ConfigValue& value)
+    {
+        if (const auto* stringValue = std::get_if<std::string>(&value))
+        {
+            set(*stringValue);
+            return true;
+        }
+        return false;
+    }
+
     ConsoleVariableManager& ConsoleVariableManager::Get()
     {
         static ConsoleVariableManager manager;
@@ -106,12 +122,9 @@ namespace PlainEngine
     }
 
     void ConsoleVariableManager::registerVariable(
-        StringId file,
-        StringId section,
-        StringId key,
+        CVarKey variableKey,
         ConsoleVariableBase& variable)
     {
-        const CVarKey variableKey{file, section, key};
         bool isDuplicate = false;
         {
             const std::unique_lock lock{_mutex};
@@ -133,40 +146,44 @@ namespace PlainEngine
             Error(
                 "ConsoleVar"_id,
                 "Duplicate console variable [{}][{}][{}]",
-                file,
-                section,
-                key);
+                variableKey.file,
+                variableKey.section,
+                variableKey.key);
         }
     }
 
     ConsoleVariableInt* ConsoleVariableManager::findInt(
-        StringId file,
-        StringId section,
-        StringId key) const
+        CVarKey key) const
     {
-        const std::shared_lock lock{_mutex};
-        const CVarKey variableKey{file, section, key};
-        const auto found = _variables.find(variableKey);
-        if (found == _variables.end() ||
-            found->second->_type != ConsoleVariableType::integer)
-            return nullptr;
-
-        return static_cast<ConsoleVariableInt*>(found->second);
+        return static_cast<ConsoleVariableInt*>(
+            findVariable(key, ConsoleVariableType::integer));
     }
 
     ConsoleVariableFloat* ConsoleVariableManager::findFloat(
-        StringId file,
-        StringId section,
-        StringId key) const
+        CVarKey key) const
+    {
+        return static_cast<ConsoleVariableFloat*>(
+            findVariable(key, ConsoleVariableType::floatingPoint));
+    }
+
+    ConsoleVariableString* ConsoleVariableManager::findString(
+        CVarKey key) const
+    {
+        return static_cast<ConsoleVariableString*>(
+            findVariable(key, ConsoleVariableType::string));
+    }
+
+    ConsoleVariableBase* ConsoleVariableManager::findVariable(
+        CVarKey key,
+        ConsoleVariableType type) const
     {
         const std::shared_lock lock{_mutex};
-        const CVarKey variableKey{file, section, key};
-        const auto found = _variables.find(variableKey);
+        const auto found = _variables.find(key);
         if (found == _variables.end() ||
-            found->second->_type != ConsoleVariableType::floatingPoint)
+            found->second->getType() != type)
             return nullptr;
 
-        return static_cast<ConsoleVariableFloat*>(found->second);
+        return found->second;
     }
 
     void ConsoleVariableManager::useConfig(const Config& config)

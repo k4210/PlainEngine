@@ -43,7 +43,7 @@ namespace PlainEngine
             return true;
         }
 
-        std::optional<ConfigValue> ParseNumericValue(std::string_view value)
+        ConfigValue ParseValue(std::string_view value)
         {
             int integerValue = 0;
             const auto integerResult = std::from_chars(
@@ -61,7 +61,8 @@ namespace PlainEngine
             if (floatingPointResult.ec == std::errc{} &&
                 floatingPointResult.ptr == value.data() + value.size())
                 return floatingPointValue;
-            return std::nullopt;
+
+            return std::string{value};
         }
 
     }
@@ -129,10 +130,7 @@ namespace PlainEngine
             if (keyName.empty() || !MakeStringId(keyName, key))
                 continue;
 
-            const std::optional<ConfigValue> configValue =
-                ParseNumericValue(value);
-            if (!configValue)
-                continue;
+            const ConfigValue configValue = ParseValue(value);
 
             if (!currentSection)
             {
@@ -164,11 +162,11 @@ namespace PlainEngine
 
             if (record)
             {
-                record->value = *configValue;
+                record->value = configValue;
             }
             else
             {
-                currentSection->records.add({key, *configValue});
+                currentSection->records.add({key, configValue});
             }
         }
     }

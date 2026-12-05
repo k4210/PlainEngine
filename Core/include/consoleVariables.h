@@ -5,6 +5,7 @@
 
 #include <atomic>
 #include <shared_mutex>
+#include <string>
 #include <unordered_map>
 
 namespace PlainEngine
@@ -27,9 +28,9 @@ namespace std
         size_t operator()(const PlainEngine::CVarKey& key) const
         {
             size_t seed = 0;
-            PlainEngine::hash_combine(seed, key.file.view());
-            PlainEngine::hash_combine(seed, key.section.view());
-            PlainEngine::hash_combine(seed, key.key.view());
+            seed = PlainEngine::hash_combine(seed, key.file.view());
+            seed = PlainEngine::hash_combine(seed, key.section.view());
+            seed = PlainEngine::hash_combine(seed, key.key.view());
             return seed;
         }
     };
@@ -40,7 +41,8 @@ namespace PlainEngine
     enum class ConsoleVariableType
     {
         integer,
-        floatingPoint
+        floatingPoint,
+        string
     };
 
     class ConsoleVariableManager;
@@ -48,43 +50,43 @@ namespace PlainEngine
     class ConsoleVariableBase
     {
     public:
-        virtual ~ConsoleVariableBase() = default;
+        virtual ~ConsoleVariableBase();
 
         ConsoleVariableBase(const ConsoleVariableBase&) = delete;
         ConsoleVariableBase& operator=(const ConsoleVariableBase&) = delete;
         ConsoleVariableBase(ConsoleVariableBase&&) = delete;
         ConsoleVariableBase& operator=(ConsoleVariableBase&&) = delete;
 
-    protected:
-        explicit ConsoleVariableBase(ConsoleVariableType type);
+        virtual ConsoleVariableType getType() const = 0;
+        virtual bool trySet(const ConfigValue& value) = 0;
 
-        void unregister();
+    protected:
+        explicit ConsoleVariableBase(CVarKey key);
 
     private:
         friend class ConsoleVariableManager;
 
-        virtual bool trySet(const ConfigValue& value) = 0;
-
-        ConsoleVariableType _type;
     };
 
     class ConsoleVariableInt final : public ConsoleVariableBase
     {
     public:
         ConsoleVariableInt(
-            StringId file,
-            StringId section,
-            StringId key,
+            CVarKey key,
             int defaultValue);
 
-        ~ConsoleVariableInt() override;
+        ~ConsoleVariableInt() override = default;
+
+        ConsoleVariableType getType() const override
+        {
+            return ConsoleVariableType::integer;
+        }
 
         int get() const;
         void set(int newValue);
-
-    private:
         bool trySet(const ConfigValue& value) override;
 
+    private:
         std::atomic<int> _value;
     };
 
@@ -92,20 +94,45 @@ namespace PlainEngine
     {
     public:
         ConsoleVariableFloat(
-            StringId file,
-            StringId section,
-            StringId key,
+            CVarKey key,
             float defaultValue);
 
-        ~ConsoleVariableFloat() override;
+        ~ConsoleVariableFloat() override = default;
+
+        ConsoleVariableType getType() const override
+        {
+            return ConsoleVariableType::floatingPoint;
+        }
 
         float get() const;
         void set(float newValue);
-
-    private:
         bool trySet(const ConfigValue& value) override;
 
+    private:
         std::atomic<float> _value;
+    };
+
+    class ConsoleVariableString final : public ConsoleVariableBase
+    {
+    public:
+        ConsoleVariableString(
+            CVarKey key,
+            std::string defaultValue);
+
+        ~ConsoleVariableString() override = default;
+
+        ConsoleVariableType getType() const override
+        {
+            return ConsoleVariableType::string;
+        }
+
+        std::string get() const;
+        void set(std::string newValue);
+        bool trySet(const ConfigValue& value) override;
+
+    private:
+        mutable std::shared_mutex _mutex;
+        std::string _value;
     };
 
     class ConsoleVariableManager
@@ -118,33 +145,30 @@ namespace PlainEngine
         ConsoleVariableManager(ConsoleVariableManager&&) = delete;
         ConsoleVariableManager& operator=(ConsoleVariableManager&&) = delete;
 
-        void registerVariable(
-            StringId file,
-            StringId section,
-            StringId key,
-            ConsoleVariableBase& variable);
-
         ConsoleVariableInt* findInt(
-            StringId file,
-            StringId section,
-            StringId key) const;
+            CVarKey key) const;
 
         ConsoleVariableFloat* findFloat(
-            StringId file,
-            StringId section,
-            StringId key) const;
+            CVarKey key) const;
+
+        ConsoleVariableString* findString(
+            CVarKey key) const;
 
         void useConfig(const Config& config);
 
     private:
         ConsoleVariableManager() = default;
+        void registerVariable(
+            CVarKey key,
+            ConsoleVariableBase& variable);
         void unregisterVariable(ConsoleVariableBase& variable);
+        ConsoleVariableBase* findVariable(
+            CVarKey key,
+            ConsoleVariableType type) const;
 
         mutable std::shared_mutex _mutex;
         std::unordered_map<CVarKey, ConsoleVariableBase*> _variables;
 
-        friend class ConsoleVariableInt;
-        friend class ConsoleVariableFloat;
         friend class ConsoleVariableBase;
     };
 }

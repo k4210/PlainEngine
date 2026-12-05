@@ -4,6 +4,7 @@
 #include <cstddef>
 #include <functional>
 #include <optional>
+#include <string>
 #include <string_view>
 #include <variant>
 #include <vector>
@@ -13,7 +14,7 @@
 
 namespace PlainEngine
 {
-    using ConfigValue = std::variant<int, float>;
+    using ConfigValue = std::variant<int, float, std::string>;
 }
 
 namespace PlainEngine
